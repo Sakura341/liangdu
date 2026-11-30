@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>显示与亮度 · 最低亮度</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0C0F;
+    --panel:#141821;
+    --panel-2:#1A1F29;
+    --line:rgba(255,255,255,.08);
+    --ink:#F2F4F7;
+    --muted:#98A1AF;
+    --faint:#69707D;
+    --amber:#FFB93C;
+    --amber-soft:rgba(255,185,60,.14);
+    --ramp:linear-gradient(90deg,#2B2F38 0%,#57492F 28%,#A87F42 55%,#E8C489 78%,#FFF6E4 100%);
+    --num:"Space Grotesk","Noto Sans SC",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    padding:32px 20px 64px;
+    position:relative;
+    overflow-x:hidden;
+  }
+  .glow{
+    position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(58% 42% at 80% 6%, rgba(255,185,60,.20), transparent 70%),
+      radial-gradient(48% 40% at 10% 92%, rgba(86,116,200,.16), transparent 72%);
+    opacity:.55;transition:opacity .35s ease;
+  }
+
+  /* ---------- shell ---------- */
+  .stage{
+    position:relative;z-index:1;
+    display:grid;gap:32px;
+    grid-template-columns:296px minmax(0,468px);
+    justify-content:center;align-items:start;
+    max-width:1000px;margin:0 auto;
+  }
+  @media (max-width:940px){
+    .stage{grid-template-columns:minmax(0,468px);gap:26px}
+  }
+
+  /* ---------- device preview ---------- */
+  .device{
+    width:100%;max-width:296px;margin:0 auto;
+    aspect-ratio:9/18.6;
+    border-radius:46px;padding:9px;
+    background:linear-gradient(158deg,#2C313C,#12151A 55%,#22262E);
+    box-shadow:0 50px 90px -34px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.14);
+    position:sticky;top:32px;
+  }
+  #screen{
+    position:relative;height:100%;width:100%;
+    border-radius:38px;overflow:hidden;background:#000;
+    --dim:.45;--warm:0;
+  }
+  .wall{position:absolute;inset:0;
+    background:radial-gradient(126% 74% at 72% 16%,#FFE0B0 0%,#FF9E5E 24%,#D2658B 48%,#6B4199 74%,#241B4C 100%);}
+  .sun{position:absolute;top:16%;left:64%;width:56px;height:56px;border-radius:50%;
+    background:radial-gradient(circle,#FFF3D2,#FFC169 60%,rgba(255,193,105,0) 72%);filter:blur(.3px)}
+  .hill{position:absolute;left:-24%;right:-24%;bottom:-8%;height:48%;border-radius:50% 50% 0 0/100% 100% 0 0;
+    background:radial-gradient(70% 130% at 26% 100%,#2E2154 0%,#1B1439 58%,#120D28 100%)}
+  .hill.b{bottom:-14%;height:38%;left:-10%;right:-38%;
+    background:radial-gradient(70% 130% at 60% 100%,#3B2A63 0%,#241A47 70%);opacity:.9}
+  .warm-layer{position:absolute;inset:0;background:#FF9B3D;mix-blend-mode:multiply;
+    opacity:calc(var(--warm) * .22);transition:opacity .35s ease}
+  .ui{position:absolute;inset:0;padding:16px 18px;display:flex;flex-direction:column;
+    color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.28)}
+  .status{display:flex;justify-content:space-between;align-items:center;font-size:11px;
+    letter-spacing:.02em;font-family:var(--num);font-weight:600}
+  .dots{display:flex;gap:4px;align-items:center}
+  .dots i{display:block;width:3px;height:9px;border-radius:2px;background:rgba(255,255,255,.85)}
+  .dots i:nth-child(2){height:11px}.dots i:nth-child(3){height:13px}
+  .bat{width:20px;height:10px;border:1.4px solid rgba(255,255,255,.85);border-radius:3px;position:relative}
+  .bat::after{content:"";position:absolute;inset:1.6px;width:62%;background:#fff;border-radius:1px}
+  .clock{margin-top:22px;font-family:var(--num);font-size:12px;opacity:.9;letter-spacing:.08em}
+  .glass{margin-top:auto;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);
+    border-radius:18px;padding:13px 14px;backdrop-filter:blur(9px)}
+  .glass h4{margin:0 0 6px;font-size:13px;font-weight:600}
+  .glass p{margin:0;font-size:11px;line-height:1.6;opacity:.88}
+  .glass .bar{margin-top:9px;height:5px;border-radius:99px;background:rgba(255,255,255,.28);overflow:hidden}
+  .glass .bar span{display:block;height:100%;width:38%;background:#fff;border-radius:99px}
+  .dim-layer{position:absolute;inset:0;background:#000;opacity:var(--dim);transition:opacity .18s linear}
+  .notch{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:86px;height:22px;
+    border-radius:99px;background:#08090C;z-index:6}
+  .cap{margin:16px auto 0;max-width:296px;text-align:center;font-size:12.5px;color:var(--muted);line-height:1.7}
+  .cap b{color:var(--ink);font-family:var(--num);font-weight:600}
+
+  /* ---------- panel ---------- */
+  .title{margin:2px 0 6px;font-size:30px;font-weight:700;letter-spacing:-.01em}
+  .sub{margin:0 0 22px;color:var(--muted);font-size:13.5px;letter-spacing:.04em}
+  .card{
+    background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0)) ,var(--panel);
+    border:1px solid var(--line);border-radius:22px;padding:22px;
+    box-shadow:0 26px 50px -32px rgba(0,0,0,.85);
+  }
+  .card + .card{margin-top:18px}
+  .card.is-off{opacity:.42;filter:saturate(.6)}
+  .head{display:flex;align-items:center;gap:11px}
+  .ic{width:20px;height:20px;color:var(--amber);flex:none}
+  .head h2{margin:0;font-size:16.5px;font-weight:600;letter-spacing:.01em}
+  .badge{margin-left:auto;font-size:11px;letter-spacing:.06em;color:var(--amber);
+    background:var(--amber-soft);border:1px solid rgba(255,185,60,.24);padding:4px 9px;border-radius:99px}
+
+  .readout{display:flex;align-items:flex-end;gap:12px;margin:18px 0 4px}
+  .big{font-family:var(--num);font-size:46px;font-weight:600;line-height:.94;letter-spacing:-.02em}
+  .unit{color:var(--muted);font-size:13px;padding-bottom:7px;line-height:1.5}
+  .unit b{display:block;color:var(--ink);font-family:var(--num);font-weight:500;font-size:13.5px}
+
+  /* slider */
+  .slider{position:relative;padding:22px 0 18px;cursor:pointer;touch-action:none;outline:none}
+  .slider:focus-visible .sl-thumb{box-shadow:0 0 0 4px rgba(255,185,60,.35),0 4px 14px rgba(0,0,0,.5)}
+  .sl-track{position:relative;height:16px;border-radius:99px;background:#22262E}
+  .sl-track::before{content:"";position:absolute;inset:0;border-radius:inherit;
+    background-image:var(--ramp);opacity:.34}
+  .sl-fill{position:absolute;top:0;bottom:0;left:0;border-radius:inherit;
+    background-image:var(--ramp);box-shadow:0 10px 26px -6px rgba(255,190,90,.34)}
+  .sl-thumb{position:absolute;top:50%;width:26px;height:26px;border-radius:50%;background:#fff;
+    transform:translate(-50%,-50%);box-shadow:0 5px 16px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.55);
+    transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+  .slider.is-active .sl-thumb{transform:translate(-50%,-50%) scale(1.14)}
+  .lock-zone{position:absolute;top:0;bottom:0;left:0;border-radius:99px 0 0 99px;
+    background:repeating-linear-gradient(45deg,rgba(8,10,13,.62) 0 5px,rgba(8,10,13,.24) 5px 10px);
+    border-right:1px solid rgba(255,255,255,.14);transition:width .18s ease}
+  .lock-line{position:absolute;top:-8px;bottom:-8px;width:2px;background:var(--amber);
+    transform:translateX(-50%);border-radius:2px;box-shadow:0 0 12px rgba(255,185,60,.6);
+    transition:left .18s ease,opacity .2s ease}
+  .tag{position:absolute;top:-24px;transform:translateX(-50%);white-space:nowrap;
+    font-size:10.5px;letter-spacing:.06em;color:var(--amber);background:rgba(255,185,60,.13);
+    border:1px solid rgba(255,185,60,.28);padding:2.5px 8px;border-radius:99px;
+    font-family:var(--num);transition:left .18s ease,opacity .2s ease}
+  .cur-dot{position:absolute;top:50%;width:9px;height:9px;border-radius:50%;background:#fff;
+    transform:translate(-50%,-50%);box-shadow:0 0 0 3px rgba(255,255,255,.18)}
+  .cur-tag{position:absolute;bottom:-24px;transform:translateX(-50%);white-space:nowrap;
+    font-size:10.5px;letter-spacing:.04em;color:var(--muted);font-family:var(--num);
+    transition:left .18s ease}
+
+  .row{display:flex;align-items:center;gap:14px;padding:15px 0;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .row .txt{flex:1;min-width:0}
+  .row .txt strong{display:block;font-size:14.5px;font-weight:500}
+  .row .txt span{display:block;margin-top:3px;font-size:12px;color:var(--faint);line-height:1.55}
+
+  .switch{flex:none;width:52px;height:31px;border-radius:99px;border:1px solid rgba(255,255,255,.1);
+    background:#2A2F39;padding:2px;cursor:pointer;transition:background .22s ease,border-color .22s ease}
+  .switch .knob{display:block;width:25px;height:25px;border-radius:50%;background:#fff;
+    box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+  .switch.is-on{background:var(--amber);border-color:rgba(255,185,60,.5)}
+  .switch.is-on .knob{transform:translateX(21px)}
+
+  .desc{margin:14px 0 4px;color:var(--muted);font-size:12.5px;line-height:1.8}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}
+  .chip{font-family:var(--num);font-size:12px;letter-spacing:.03em;color:var(--muted);
+    background:var(--panel-2);border:1px solid var(--line);padding:8px 13px;border-radius:99px;
+    cursor:pointer;transition:all .18s ease}
+  .chip:hover{color:var(--ink);border-color:rgba(255,255,255,.2)}
+  .chip.is-active{color:#1A1206;background:var(--amber);border-color:var(--amber);font-weight:600}
+  .controls.is-off{opacity:.4;pointer-events:none;filter:grayscale(.4)}
+
+  .note{margin:16px 0 0;font-size:12px;line-height:1.75;color:var(--faint);
+    padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
+  .note b{color:var(--muted);font-weight:500}
+
+  .hint{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);z-index:20;
+    background:rgba(24,20,12,.94);border:1px solid rgba(255,185,60,.34);color:#FFD79A;
+    padding:11px 18px;border-radius:99px;font-size:12.5px;letter-spacing:.02em;
+    opacity:0;pointer-events:none;transition:all .3s cubic-bezier(.2,.8,.2,1);
+    box-shadow:0 20px 40px -18px rgba(0,0,0,.8)}
+  .hint.show{opacity:1;transform:translate(-50%,0)}
+
+  footer{position:relative;z-index:1;max-width:1000px;margin:34px auto 0;text-align:center;
+    font-size:11.5px;color:#4E5561;letter-spacing:.05em}
+
+  @media (max-width:940px){
+    .device{position:static;max-width:262px}
+    .title{font-size:26px}
+    body{padding:24px 16px 56px}
+  }
+</style>
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+
+<div class="stage">
+
+  <!-- ============ 实时预览 ============ -->
+  <section>
+    <div class="device">
+      <div class="notch" aria-hidden="true"></div>
+      <div id="screen">
+        <div class="wall"></div>
+        <div class="sun"></div>
+        <div class="hill b"></div>
+        <div class="hill"></div>
+        <div class="warm-layer"></div>
+        <div class="ui">
+          <div class="status">
+            <span>23:24</span>
+            <span class="dots"><i></i><i></i><i></i><span class="bat"></span></span>
+          </div>
+          <div class="clock">周三 · 夜间阅读时段</div>
+          <div class="glass">
+            <h4>最低亮度已生效</h4>
+            <p>屏幕不会低于当前下限，避免误触把屏幕调到全黑。</p>
+            <div class="bar"><span></span></div>
+          </div>
+        </div>
+        <div class="dim-layer"></div>
+      </div>
+    </div>
+    <p class="cap" id="previewCaption">实时预览 · 亮度 <b>45%</b> · 约 128 nit</p>
+  </section>
+
+  <!-- ============ 控制面板 ============ -->
+  <main>
+    <h1 class="title">显示与亮度</h1>
+    <p class="sub">屏幕亮度 · 最低亮度 · 夜间护眼</p>
+
+    <!-- 屏幕亮度 -->
+    <section class="card">
+      <div class="head">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4 17 7M7 17l-1.6 1.6"/>
+        </svg>
+        <h2>屏幕亮度</h2>
+        <span class="badge" id="autoBadge">自动</span>
+      </div>
+
+      <div class="readout">
+        <div class="big" id="valPct">45%</div>
+        <div class="unit">屏幕输出<b id="valNit">约 128 nit</b></div>
+      </div>
+
+      <div class="slider" id="mainSlider" role="slider" tabindex="0"
+           aria-label="屏幕亮度" aria-valuemin="1" aria-valuemax="100" aria-valuenow="45">
+        <div class="sl-track">
+          <div class="sl-fill"></div>
+          <div class="lock-zone" id="lockZone"></div>
+          <div class="lock-line" id="lockLine"></div>
+          <div class="tag" id="lockTag">最低 3%</div>
+          <div class="sl-thumb"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="txt">
+          <strong>自动亮度</strong>
+          <span>根据环境光实时调节屏幕输出，始终不低于最低亮度</span>
+        </div>
+        <button class="switch is-on" id="swAuto" role="switch" aria-checked="true" aria-label="自动亮度"><span class="knob"></span></button>
+      </div>
+    </section>
+
+    <!-- 最低亮度 -->
+    <section class="card" id="minCard">
+      <div class="head">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 14.6A8.2 8.2 0 0 1 9.4 4 8.2 8.2 0 1 0 20 14.6Z"/>
+        </svg>
+        <h2>最低亮度</h2>
+      </div>
+
+      <div class="row">
+        <div class="txt">
+          <strong>启用最低亮度限制</strong>
+          <span>为屏幕设定一个亮度下限，夜间不会刺眼，也不会被误调至全黑</span>
+        </div>
+        <button class="switch is-on" id="swMin" role="switch" aria-checked="true" aria-label="启用最低亮度限制"><span class="knob"></span></button>
+      </div>
+
+      <div class="controls" id="minControls">
+        <div class="readout">
+          <div class="big" id="minPct">3%</div>
+          <div class="unit">亮度下限<b id="minNit">约 1.2 nit</b></div>
+        </div>
+
+        <div class="slider" id="minSlider" role="slider" tabindex="0"
+             aria-label="最低亮度" aria-valuemin="1" aria-valuemax="30" aria-valuenow="3">
+          <div class="sl-track">
+            <div class="sl-fill"></div>
+            <div class="cur-dot" id="curDot"></div>
+            <div class="cur-tag" id="curTag">当前 45%</div>
+            <div class="sl-thumb"></div>
+          </div>
+        </div>
+
+        <div class="chips" id="chips">
+          <button class="chip" data-v="1">极暗 1%</button>
+          <button class="chip is-active" data-v="3">夜间 3%</button>
+          <button class="chip" data-v="5">柔和 5%</button>
+          <button class="chip" data-v="8">标准 8%</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="txt">
+          <strong>夜间时段启用</strong>
+          <span>23:00 – 07:00 自动应用最低亮度</span>
+        </div>
+        <button class="switch is-on" id="swSchedule" role="switch" aria-checked="true" aria-label="夜间时段启用"><span class="knob"></span></button>
+      </div>
+
+      <p class="note" id="floorNote">亮度不会低于 3%（约 1.2 nit）。主亮度滑杆的阴影区域已被锁定。</p>
+    </section>
+
+    <!-- 显示效果 -->
+    <section class="card">
+      <div class="head">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4.5" width="18" height="13" rx="2.4"/><path d="M8.5 20.5h7"/>
+        </svg>
+        <h2>显示效果</h2>
+      </div>
+
+      <div class="row">
+        <div class="txt"><strong>深色模式</strong><span>降低暗光环境下的整体眩光</span></div>
+        <button class="switch is-on" id="swDark" role="switch" aria-checked="true" aria-label="深色模式"><span class="knob"></span></button>
+      </div>
+      <div class="row">
+        <div class="txt"><strong>原彩显示</strong><span>随环境色温自动调整白平衡</span></div>
+        <button class="switch is-on" id="swTrueTone" role="switch" aria-checked="true" aria-label="原彩显示"><span class="knob"></span></button>
+      </div>
+      <div class="row">
+        <div class="txt"><strong>夜览护眼</strong><span>夜间时段过滤蓝光，画面偏暖</span></div>
+        <button class="switch" id="swNight" role="switch" aria-checked="false" aria-label="夜览护眼"><span class="knob"></span></button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="hint" id="hint"></div>
+<footer>设计演示稿 · nit 数值为近似换算，用于说明亮度层级</footer>
+
+<script>
+(function(){
+  "use strict";
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+  const state = {
+    brightness: 45,
+    min: 3,
+    minEnabled: true,
+    auto: true,
+    schedule: true,
+    dark: true,
+    trueTone: true,
+    night: false
+  };
+
+  const floor = () => (state.minEnabled ? state.min : 1);
+
+  /* 近似亮度换算：1% ≈ 0.5 nit，100% ≈ 500 nit（对数） */
+  function nits(v){ return 0.5 * Math.pow(1000, v / 100); }
+  function fmtNit(v){ const n = nits(v); return n < 10 ? n.toFixed(1) : String(Math.round(n)); }
+
+  /* ---------------- slider component ---------------- */
+  function createSlider(root, opts){
+    const thumb = root.querySelector('.sl-thumb');
+    const fill = root.querySelector('.sl-fill');
+    let value = opts.value;
+
+    function paint(){
+      const pct = ((value - opts.min) / (opts.max - opts.min)) * 100;
+      fill.style.width = pct + '%';
+      thumb.style.left = pct + '%';
+      root.setAttribute('aria-valuenow', value);
+      root.setAttribute('aria-valuetext', opts.format ? opts.format(value) : String(value));
+    }
+
+    function apply(v, notify){
+      if (notify === undefined) notify = true;
+      v = Math.round(v);
+      v = Math.min(opts.max, Math.max(opts.min, v));
+      if (opts.clamp){
+        const c = opts.clamp(v);
+        if (c !== v){ v = c; if (opts.onClamp) opts.onClamp(); }
+      }
+      value = v;
+      paint();
+      if (notify && opts.onInput) opts.onInput(value);
+    }
+
+    function fromPointer(e){
+      const r = root.getBoundingClientRect();
+      const t = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      apply(opts.min + t * (opts.max - opts.min));
+    }
+
+    root.addEventListener('pointerdown', function(e){
+      root.setPointerCapture(e.pointerId);
+      root.classList.add('is-active');
+      fromPointer(e);
+    });
+    root.addEventListener('pointermove', function(e){
+      if (root.hasPointerCapture(e.pointerId)) fromPointer(e);
+    });
+    function end(e){
+      root.classList.remove('is-active');
+      try { root.releasePointerCapture(e.pointerId); } catch(_){}
+    }
+    root.addEventListener('pointerup', end);
+    root.addEventListener('pointercancel', end);
+
+    root.addEventListener('keydown', function(e){
+      const big = Math.round((opts.max - opts.min) / 10);
+      let v = value;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') v += 1;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') v -= 1;
+      else if (e.key === 'PageUp') v += big;
+      else if (e.key === 'PageDown') v -= big;
+      else if (e.key === 'Home') v = opts.min;
+      else if (e.key === 'End') v = opts.max;
+      else return;
+      e.preventDefault();
+      apply(v);
+    });
+
+    paint();
+    return { set: apply, get: function(){ return value; }, paint: paint };
+  }
+
+  /* ---------------- hint ---------------- */
+  let hintTimer = null, lastHint = 0;
+  function showHint(msg){
+    const now = Date.now();
+    if (now - lastHint < 700) return;
+    lastHint = now;
+    const h = ('#hint');
+    h.textContent = msg;
+    h.classList.add('show');
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function(){ h.classList.remove('show'); }, 2800);
+  }
+
+  /* ---------------- sliders ---------------- */
+  const mainSlider = createSlider($('#mainSlider'), {
+    min: 1, max: 100, value: state.brightness,
+    clamp: function(v){ return Math.max(floor(), v); },
+    onClamp: function(){ showHint('已停在最低亮度 · 需要更暗请调整「最低亮度」'); },
+    onInput: function(v){ state.brightness = v; sync(); },
+    format: function(v){ return '屏幕亮度 ' + v + '%，约 ' + fmtNit(v) + ' nit'; }
+  });
+
+  const minSlider = createSlider($('#minSlider'), {
+    min: 1, max: 30, value: state.min,
+    onInput: function(v){
+      state.min = v;
+      if (state.minEnabled && state.brightness < v) state.brightness = v;
+      mainSlider.set(state.brightness, false);
+      sync();
+    },
+    format: function(v){ return '最低亮度 ' + v + '%，约 ' + fmtNit(v) + ' nit'; }
+  });
+
+  /* ---------------- switches ---------------- */
+  function bindSwitch(id, key, after){
+    const el = $(id);
+    el.addEventListener('click', function(){
+      state[key] = !state[key];
+      el.classList.toggle('is-on', state[key]);
+      el.setAttribute('aria-checked', String(state[key]));
+      if (after) after();
+      sync();
+    });
+  }
+
+  bindSwitch('#swAuto', 'auto', function(){
+    $('#autoBadge').style.opacity = state.auto ? '1' : '0';
+  });
+  bindSwitch('#swMin', 'minEnabled', function(){
+    $('#minCard').classList.toggle('is-off', !state.minEnabled);
+    $('#minControls').classList.toggle('is-off', !state.minEnabled);
+    if (state.minEnabled && state.brightness < state.min){
+      state.brightness = state.min;
+      mainSlider.set(state.brightness, false);
+      showHint('已按最低亮度 ' + state.min + '% 调整当前亮度');
+    } else {
+      showHint(state.minEnabled ? '最低亮度限制已启用' : '已解除最低亮度限制');
+    }
+  });
+  bindSwitch('#swSchedule', 'schedule');
+  bindSwitch('#swDark', 'dark');
+  bindSwitch('#swTrueTone', 'trueTone');
+  bindSwitch('#swNight', 'night', function(){
+    showHint(state.night ? '夜览护眼已开启 · 画面偏暖' : '夜览护眼已关闭');
+  });
+
+  /* ---------------- chips ---------------- */
+  $$$$('#chips .chip').forEach(function(chip){
+    chip.addEventListener('click', function(){
+      minSlider.set(Number(chip.dataset.v));
+      showHint('最低亮度已设为 ' + chip.dataset.v + '%');
+    });
+  });
+
+  /* ---------------- sync ---------------- */
+  function sync(){
+    const b = state.brightness, m = state.min;
+
+    $('#valPct').textContent = b + '%';
+    $('#valNit').textContent = '约 ' + fmtNit(b) + ' nit';
+    $('#minPct').textContent = m + '%';
+    $('#minNit').textContent = '约 ' + fmtNit(m) + ' nit';
+
+    // 主滑杆上的锁定区
+    const lockPct = state.minEnabled ? ((m - 1) / 99) * 100 : 0;
+    $('#lockZone').style.width = lockPct + '%';
+    $('#lockLine').style.left = lockPct + '%';
+    $('#lockTag').style.left = lockPct + '%';
+    $('#lockLine').style.opacity = state.minEnabled ? '1' : '0';
+    $('#lockTag').style.opacity = state.minEnabled ? '1' : '0';
+    $('#lockTag').textContent = '最低 ' + m + '%';
+
+    // 最低亮度滑杆上的"当前亮度"标记（量程 1–30%）
+    const beyond = b > 30;
+    const curPct = ((Math.min(b, 30) - 1) / 29) * 100;
+    $('#curDot').style.left = curPct + '%';
+    $('#curTag').style.left = curPct + '%';
+    $('#curTag').textContent = beyond ? ('当前 ' + b + '% · 已高于量程') : ('当前 ' + b + '%');
+    $('#curDot').style.opacity = beyond ? '.35' : '1';
+
+    // 预览
+    const norm = b / 100;
+    const dim = Math.pow(1 - norm, 1.05) * 0.92;
+    const screen = $('#screen');
+    screen.style.setProperty('--dim', dim.toFixed(3));
+    screen.style.setProperty('--warm', state.night ? '1' : '0');
+    $('.glow').style.opacity = (0.32 + norm * 0.68).toFixed(2);
+    $('#previewCaption').innerHTML = '实时预览 · 亮度 <b>' + b + '%</b> · 约 ' + fmtNit(b) + ' nit';
+
+    $('#floorNote').innerHTML = state.minEnabled
+      ? '亮度不会低于 <b>' + m + '%</b>（约 ' + fmtNit(m) + ' nit）。主亮度滑杆的阴影区域已被锁定。'
+      : '未启用最低亮度限制，主亮度可一直调节到 1%（约 0.5 nit）。';
+
+    $$('#chips .chip').forEach(function(c){
+      c.classList.toggle('is-active', Number(c.dataset.v) === m);
+    });
+
+    $('#autoBadge').style.opacity = state.auto ? '1' : '0';
+    $('#minControls').classList.toggle('is-off', !state.minEnabled);
+    $('#minCard').classList.toggle('is-off', !state.minEnabled);
+  }
+
+  sync();
+})();
+</script>
+</body>
+</html>
